@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAN — Terminal Spotify Player</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-transparent: transparent;
+      --prompt-bg: rgba(16, 42, 48, 0.85);
+      --prompt-border: #26606b;
+      --cyan: #4fd1c5;
+      --blue: #63b3ed;
+      --text-main: #e2e8f0;
+      --text-dim: #718096;
+      --track-bg: #2d3748;
+      --bar-active: #5a7d8c;
+      --bar-idle: #2a343d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-transparent);
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-main);
+      padding: 16px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Optional dark preview when opened in normal browser (?preview=1) */
+    body.preview-mode {
+      background: #14171c;
+    }
+
+    .terminal-widget {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Command Prompt Line */
+    .cmd-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--prompt-bg);
+      border: 1px solid var(--prompt-border);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 16px;
+      width: fit-content;
+    }
+
+    .cmd-user {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .cmd-text {
+      color: var(--text-main);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--cyan);
+      animation: blink 1.1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Now Playing Row */
+    .now-playing {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .music-icon {
+      color: var(--blue);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .np-label {
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .track-marquee {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    /* Progress Bar Row */
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .play-state {
+      color: #a0aec0;
+      font-size: 13px;
+      width: 14px;
+      text-align: center;
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+    }
+
+    .bar-wrapper {
+      flex: 1;
+      height: 3px;
+      background: var(--track-bg);
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #cbd5e0;
+      width: 0%;
+      transition: width 0.25s linear;
+    }
+
+    .bar-thumb {
+      width: 11px;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 1px;
+      margin-left: -5px;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Equalizer Visualizer */
+    .visualizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 36px;
+      margin-top: 6px;
+      padding-left: 4px;
+    }
+
+    .eq-bar {
+      width: 3px;
+      height: 4px;
+      background: var(--bar-active);
+      border-radius: 1px;
+      transition: height 0.18s ease, background 0.3s ease;
+    }
+
+    .visualizer.paused .eq-bar {
+      height: 3px !important;
+      background: var(--bar-idle);
+    }
+
+    /* Auth Setup Overlay (Hidden once connected) */
+    .auth-panel {
+      background: rgba(20, 23, 28, 0.96);
+      border: 1px solid var(--prompt-border);
+      border-radius: 6px;
+      padding: 18px;
+      max-width: 520px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-panel.active {
+      display: flex;
+    }
+
+    .auth-panel h3 {
+      color: var(--cyan);
+      font-size: 15px;
+    }
+
+    .auth-panel p {
+      font-size: 12px;
+      color: #a0aec0;
+      line-height: 1.5;
+    }
+
+    .auth-input {
+      background: #0d1015;
+      border: 1px solid #2d3748;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .auth-btn {
+      background: var(--cyan);
+      color: #0d1015;
+      border: none;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    .auth-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- One-time Login Panel (shows only if not yet authenticated) -->
+  <div id="authPanel" class="auth-panel">
+    <h3>yan@tiktok:~$ spotify-auth --setup</h3>
+    <p>1. Paste your Spotify App <b>Client ID</b> below.<br>
+       2. Make sure your Spotify Redirect URI is set to:<br>
+       <code id="redirectUriDisplay" style="color:#63b3ed;"></code></p>
+    <input id="clientIdInput" class="auth-input" type="text" placeholder="Paste Spotify Client ID here..." />
+    <button id="connectBtn" class="auth-btn">Connect Spotify</button>
+  </div>
+
+  <!-- Main Terminal Music Widget -->
+  <div id="playerWidget" class="terminal-widget">
+    <div class="cmd-box">
+      <span class="cmd-user">yan@tiktok:~$</span>
+      <span class="cmd-text">stream-now-playing</span>
+      <span class="cursor"></span>
+    </div>
+
+    <div class="now-playing">
+      <span class="music-icon">♫</span>
+      <span class="np-label">Now Playing:</span>
+      <span id="trackInfo" class="track-marquee">"Waiting for Spotify..." — YAN</span>
+    </div>
+
+    <div class="progress-row">
+      <span id="playIcon" class="play-state">❚❚</span>
+      <span id="currentTime" class="time">00:00</span>
+      <div class="bar-wrapper">
+        <div id="barFill" class="bar-fill"></div>
+        <div class="bar-thumb"></div>
+      </div>
+      <span id="totalTime" class="time">00:00</span>
+    </div>
+
+    <div id="visualizer" class="visualizer paused"></div>
+  </div>
+
+  <script>
+    // Optional: Hardcode your Client ID here so you don't have to paste it
+    const DEFAULT_CLIENT_ID = "";
+
+    const REDIRECT_URI = window.location.origin + window.location.pathname;
+    const SCOPES = "user-read-currently-playing user-read-playback-state";
+
+    // Enable dark background if ?preview=1 is in URL
+    if (new URLSearchParams(window.location.search).get("preview") === "1") {
+      document.body.classList.add("preview-mode");
+    }
+
+    // Build 56 equalizer bars
+    const visualizer = document.getElementById("visualizer");
+    const BAR_COUNT = 56;
+    const bars = [];
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const bar = document.createElement("div");
+      bar.className = "eq-bar";
+      visualizer.appendChild(bar);
+      bars.push(bar);
+    }
+
+    // Animate equalizer waves while playing
+    let isPlaying = false;
+    setInterval(() => {
+      if (!isPlaying) return;
+      const t = Date.now() / 220;
+      bars.forEach((bar, idx) => {
+        const wave1 = Math.sin(t + idx * 0.35);
+        const wave2 = Math.cos(t * 0.7 - idx * 0.2);
+        const envelope = Math.sin((idx / BAR_COUNT) * Math.PI);
+        const rand = Math.random() * 0.45;
+        const height = Math.max(4, Math.min(34, (wave1 * 0.5 + wave2 * 0.5 + 1 + rand) * 14 * (0.35 + envelope)));
+        bar.style.height = `${height}px`;
+      });
+    }, 150);
+
+    // PKCE Helpers
+    function generateRandomString(length) {
+      const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const values = crypto.getRandomValues(new Uint8Array(length));
+      return values.reduce((acc, x) => acc + possible[x % possible.length], "");
+    }
+
+    async function sha256(plain) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(plain);
+      return window.crypto.subtle.digest("SHA-256", data);
+    }
+
+    function base64encode(input) {
+      return btoa(String.fromCharCode(...new Uint8Array(input)))
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    }
+
+    async function startAuth(clientId) {
+      localStorage.setItem("sp_client_id", clientId);
+      const codeVerifier = generateRandomString(64);
+      const hashed = await sha256(codeVerifier);
+      const codeChallenge = base64encode(hashed);
+
+      localStorage.setItem("sp_code_verifier", codeVerifier);
+
+      const authUrl = new URL("https://accounts.spotify.com/authorize");
+      authUrl.search = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        scope: SCOPES,
+        code_challenge_method: "S256",
+        code_challenge: codeChallenge,
+        redirect_uri: REDIRECT_URI,
+      }).toString();
+
+      window.location.href = authUrl.toString();
+    }
+
+    async function exchangeCodeForToken(code) {
+      const clientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
+      const codeVerifier = localStorage.getItem("sp_code_verifier");
+
+      const res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: clientId,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          code_verifier: codeVerifier,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.access_token) {
+        saveTokens(data);
+        window.history.replaceState({}, document.title, REDIRECT_URI);
+      }
+    }
+
+    async function refreshAccessToken() {
+      const clientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
+      const refreshToken = localStorage.getItem("sp_refresh_token");
+      if (!refreshToken || !clientId) return false;
+
+      const res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: clientId,
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.access_token) {
+        saveTokens(data);
+        return true;
+      }
+      return false;
+    }
+
+    function saveTokens(data) {
+      localStorage.setItem("sp_access_token", data.access_token);
+      if (data.refresh_token) {
+        localStorage.setItem("sp_refresh_token", data.refresh_token);
+      }
+      localStorage.setItem("sp_expires_at", Date.now() + data.expires_in * 1000 - 30000);
+    }
+
+    function formatMs(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    // Track state for smooth 1-second timer ticking
+    let currentProgressMs = 0;
+    let currentDurationMs = 0;
+
+    setInterval(() => {
+      if (isPlaying && currentDurationMs > 0) {
+        currentProgressMs = Math.min(currentDurationMs, currentProgressMs + 1000);
+        updateProgressUI();
+      }
+    }, 1000);
+
+    function updateProgressUI() {
+      document.getElementById("currentTime").textContent = formatMs(currentProgressMs);
+      document.getElementById("totalTime").textContent = formatMs(currentDurationMs);
+      const pct = currentDurationMs > 0 ? (currentProgressMs / currentDurationMs) * 100 : 0;
+      document.getElementById("barFill").style.width = `${Math.min(100, pct)}%`;
+    }
+
+    async function fetchCurrentlyPlaying() {
+      let token = localStorage.getItem("sp_access_token");
+      const expiresAt = Number(localStorage.getItem("sp_expires_at") || 0);
+
+      if (!token) return;
+
+      if (Date.now() > expiresAt) {
+        const refreshed = await refreshAccessToken();
+        if (!refreshed) return;
+        token = localStorage.getItem("sp_access_token");
+      }
+
+      try {
+        const res = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          await refreshAccessToken();
+          return;
+        }
+
+        if (res.status === 204 || !res.ok) {
+          setIdleState();
+          return;
+        }
+
+        const data = await res.json();
+        if (!data || !data.item) {
+          setIdleState();
+          return;
+        }
+
+        const title = data.item.name;
+        const artists = data.item.artists.map(a => a.name).join(", ");
+        document.getElementById("trackInfo").textContent = `"${title}" - ${artists}`;
+
+        isPlaying = Boolean(data.is_playing);
+        currentProgressMs = data.progress_ms || 0;
+        currentDurationMs = data.item.duration_ms || 0;
+
+        document.getElementById("playIcon").textContent = isPlaying ? "▶" : "❚❚";
+        visualizer.classList.toggle("paused", !isPlaying);
+        updateProgressUI();
+      } catch (err) {
+        console.error("Spotify fetch error:", err);
+      }
+    }
+
+    function setIdleState() {
+      isPlaying = false;
+      document.getElementById("playIcon").textContent = "❚❚";
+      visualizer.classList.add("paused");
+    }
+
+    // Initialization
+    (async function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get("code");
+
+      if (code) {
+        await exchangeCodeForToken(code);
+      }
+
+      const savedClientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
+      const accessToken = localStorage.getItem("sp_access_token");
+
+      if (!accessToken) {
+        document.getElementById("authPanel").classList.add("active");
+        document.getElementById("playerWidget").style.display = "none";
+        document.getElementById("redirectUriDisplay").textContent = REDIRECT_URI;
+        if (savedClientId) {
+          document.getElementById("clientIdInput").value = savedClientId;
+        }
+
+        document.getElementById("connectBtn").addEventListener("click", () => {
+          const cid = document.getElementById("clientIdInput").value.trim();
+          if (cid) startAuth(cid);
+        });
+      } else {
+        fetchCurrentlyPlaying();
+        setInterval(fetchCurrentlyPlaying, 4000);
+      }
+    })();
+  </script>
+</body>
+</html>

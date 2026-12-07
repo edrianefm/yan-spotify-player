@@ -15,17 +15,12 @@
       --cyan: #4fd1c5;
       --blue: #63b3ed;
       --text-main: #e2e8f0;
-      --text-dim: #718096;
       --track-bg: #2d3748;
       --bar-active: #5a7d8c;
       --bar-idle: #2a343d;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       background: var(--bg-transparent);
@@ -36,10 +31,7 @@
       user-select: none;
     }
 
-    /* Optional dark preview when opened in normal browser (?preview=1) */
-    body.preview-mode {
-      background: #14171c;
-    }
+    body.preview-mode { background: #14171c; }
 
     .terminal-widget {
       width: 100%;
@@ -49,7 +41,6 @@
       gap: 12px;
     }
 
-    /* Command Prompt Line */
     .cmd-box {
       display: inline-flex;
       align-items: center;
@@ -62,14 +53,8 @@
       width: fit-content;
     }
 
-    .cmd-user {
-      color: var(--cyan);
-      font-weight: 600;
-    }
-
-    .cmd-text {
-      color: var(--text-main);
-    }
+    .cmd-user { color: var(--cyan); font-weight: 600; }
+    .cmd-text { color: var(--text-main); }
 
     .cursor {
       display: inline-block;
@@ -84,7 +69,6 @@
       50%, 100% { opacity: 0; }
     }
 
-    /* Now Playing Row */
     .now-playing {
       display: flex;
       align-items: center;
@@ -94,16 +78,8 @@
       overflow: hidden;
     }
 
-    .music-icon {
-      color: var(--blue);
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .np-label {
-      color: var(--text-main);
-      flex-shrink: 0;
-    }
+    .music-icon { color: var(--blue); font-size: 18px; flex-shrink: 0; }
+    .np-label { color: var(--text-main); flex-shrink: 0; }
 
     .track-marquee {
       overflow: hidden;
@@ -112,7 +88,6 @@
       font-weight: 500;
     }
 
-    /* Progress Bar Row */
     .progress-row {
       display: flex;
       align-items: center;
@@ -121,17 +96,8 @@
       color: var(--text-main);
     }
 
-    .play-state {
-      color: #a0aec0;
-      font-size: 13px;
-      width: 14px;
-      text-align: center;
-    }
-
-    .time {
-      font-variant-numeric: tabular-nums;
-      min-width: 48px;
-    }
+    .play-state { color: #a0aec0; font-size: 13px; width: 14px; text-align: center; }
+    .time { font-variant-numeric: tabular-nums; min-width: 48px; }
 
     .bar-wrapper {
       flex: 1;
@@ -158,7 +124,6 @@
       box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
     }
 
-    /* Equalizer Visualizer */
     .visualizer {
       display: flex;
       align-items: flex-end;
@@ -181,39 +146,31 @@
       background: var(--bar-idle);
     }
 
-    /* Auth Setup Overlay (Hidden once connected) */
+    /* Setup & Chrome Token Bridge Panel */
     .auth-panel {
       background: rgba(20, 23, 28, 0.96);
       border: 1px solid var(--prompt-border);
       border-radius: 6px;
-      padding: 18px;
-      max-width: 520px;
+      padding: 16px;
+      max-width: 600px;
       display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .auth-panel.active {
-      display: flex;
-    }
+    .auth-panel.active { display: flex; }
+    .auth-panel h3 { color: var(--cyan); font-size: 14px; }
+    .auth-panel p { font-size: 12px; color: #a0aec0; line-height: 1.4; }
 
-    .auth-panel h3 {
-      color: var(--cyan);
-      font-size: 15px;
-    }
-
-    .auth-panel p {
-      font-size: 12px;
-      color: #a0aec0;
-      line-height: 1.5;
-    }
+    .row-group { display: flex; gap: 8px; }
 
     .auth-input {
+      flex: 1;
       background: #0d1015;
       border: 1px solid #2d3748;
       color: #fff;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12px;
       padding: 8px 10px;
       border-radius: 4px;
       outline: none;
@@ -225,28 +182,55 @@
       border: none;
       font-family: inherit;
       font-weight: 700;
-      font-size: 13px;
-      padding: 9px 14px;
+      font-size: 12px;
+      padding: 8px 12px;
       border-radius: 4px;
       cursor: pointer;
-      width: fit-content;
+      white-space: nowrap;
     }
 
-    .auth-btn:hover {
-      opacity: 0.9;
+    .auth-btn.secondary {
+      background: #2d3748;
+      color: #e2e8f0;
     }
+
+    /* Small Chrome-only helper bar to copy session token */
+    .copy-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 23, 28, 0.92);
+      border: 1px solid var(--prompt-border);
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+    .copy-bar span { font-size: 12px; color: var(--cyan); }
   </style>
 </head>
 <body>
 
-  <!-- One-time Login Panel (shows only if not yet authenticated) -->
+  <!-- Chrome Helper Bar (visible when ?copy=1 is added to URL) -->
+  <div id="copyBar" class="copy-bar">
+    <span>Connected in Browser!</span>
+    <button id="copyTokenBtn" class="auth-btn">Copy Streamlabs Session Key</button>
+    <button id="logoutBtn" class="auth-btn secondary">Reset</button>
+  </div>
+
+  <!-- Setup Panel (shows when not authenticated) -->
   <div id="authPanel" class="auth-panel">
     <h3>yan@tiktok:~$ spotify-auth --setup</h3>
-    <p>1. Paste your Spotify App <b>Client ID</b> below.<br>
-       2. Make sure your Spotify Redirect URI is set to:<br>
-       <code id="redirectUriDisplay" style="color:#63b3ed;"></code></p>
-    <input id="clientIdInput" class="auth-input" type="text" placeholder="Paste Spotify Client ID here..." />
-    <button id="connectBtn" class="auth-btn">Connect Spotify</button>
+    <p><b>Option A (In Chrome):</b> Enter Client ID & click Connect Spotify.</p>
+    <div class="row-group">
+      <input id="clientIdInput" class="auth-input" type="text" placeholder="Paste Spotify Client ID..." />
+      <button id="connectBtn" class="auth-btn">Connect Spotify</button>
+    </div>
+    <p style="margin-top:4px;"><b>Option B (In Streamlabs):</b> Paste the Session Key copied from Chrome:</p>
+    <div class="row-group">
+      <input id="sessionKeyInput" class="auth-input" type="text" placeholder="Paste Streamlabs Session Key here..." />
+      <button id="importBtn" class="auth-btn">Load Session</button>
+    </div>
   </div>
 
   <!-- Main Terminal Music Widget -->
@@ -277,18 +261,15 @@
   </div>
 
   <script>
-    // Optional: Hardcode your Client ID here so you don't have to paste it
-    const DEFAULT_CLIENT_ID = "";
-
     const REDIRECT_URI = window.location.origin + window.location.pathname;
     const SCOPES = "user-read-currently-playing user-read-playback-state";
+    const params = new URLSearchParams(window.location.search);
 
-    // Enable dark background if ?preview=1 is in URL
-    if (new URLSearchParams(window.location.search).get("preview") === "1") {
+    if (params.get("preview") === "1" || params.get("copy") === "1") {
       document.body.classList.add("preview-mode");
     }
 
-    // Build 56 equalizer bars
+    // Equalizer Bars
     const visualizer = document.getElementById("visualizer");
     const BAR_COUNT = 56;
     const bars = [];
@@ -299,7 +280,6 @@
       bars.push(bar);
     }
 
-    // Animate equalizer waves while playing
     let isPlaying = false;
     setInterval(() => {
       if (!isPlaying) return;
@@ -322,24 +302,18 @@
     }
 
     async function sha256(plain) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(plain);
-      return window.crypto.subtle.digest("SHA-256", data);
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(plain));
     }
 
     function base64encode(input) {
       return btoa(String.fromCharCode(...new Uint8Array(input)))
-        .replace(/=/g, "")
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_");
+        .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
     async function startAuth(clientId) {
       localStorage.setItem("sp_client_id", clientId);
       const codeVerifier = generateRandomString(64);
-      const hashed = await sha256(codeVerifier);
-      const codeChallenge = base64encode(hashed);
-
+      const codeChallenge = base64encode(await sha256(codeVerifier));
       localStorage.setItem("sp_code_verifier", codeVerifier);
 
       const authUrl = new URL("https://accounts.spotify.com/authorize");
@@ -356,7 +330,7 @@
     }
 
     async function exchangeCodeForToken(code) {
-      const clientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
+      const clientId = localStorage.getItem("sp_client_id");
       const codeVerifier = localStorage.getItem("sp_code_verifier");
 
       const res = await fetch("https://accounts.spotify.com/api/token", {
@@ -374,12 +348,12 @@
       const data = await res.json();
       if (data.access_token) {
         saveTokens(data);
-        window.history.replaceState({}, document.title, REDIRECT_URI);
+        window.history.replaceState({}, document.title, REDIRECT_URI + "?copy=1");
       }
     }
 
     async function refreshAccessToken() {
-      const clientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
+      const clientId = localStorage.getItem("sp_client_id");
       const refreshToken = localStorage.getItem("sp_refresh_token");
       if (!refreshToken || !clientId) return false;
 
@@ -403,20 +377,15 @@
 
     function saveTokens(data) {
       localStorage.setItem("sp_access_token", data.access_token);
-      if (data.refresh_token) {
-        localStorage.setItem("sp_refresh_token", data.refresh_token);
-      }
+      if (data.refresh_token) localStorage.setItem("sp_refresh_token", data.refresh_token);
       localStorage.setItem("sp_expires_at", Date.now() + data.expires_in * 1000 - 30000);
     }
 
     function formatMs(ms) {
       const totalSec = Math.floor(ms / 1000);
-      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
-      const secs = String(totalSec % 60).padStart(2, "0");
-      return `${mins}:${secs}`;
+      return `${String(Math.floor(totalSec / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
     }
 
-    // Track state for smooth 1-second timer ticking
     let currentProgressMs = 0;
     let currentDurationMs = 0;
 
@@ -437,7 +406,6 @@
     async function fetchCurrentlyPlaying() {
       let token = localStorage.getItem("sp_access_token");
       const expiresAt = Number(localStorage.getItem("sp_expires_at") || 0);
-
       if (!token) return;
 
       if (Date.now() > expiresAt) {
@@ -451,21 +419,11 @@
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        if (res.status === 401) {
-          await refreshAccessToken();
-          return;
-        }
-
-        if (res.status === 204 || !res.ok) {
-          setIdleState();
-          return;
-        }
+        if (res.status === 401) { await refreshAccessToken(); return; }
+        if (res.status === 204 || !res.ok) { setIdleState(); return; }
 
         const data = await res.json();
-        if (!data || !data.item) {
-          setIdleState();
-          return;
-        }
+        if (!data || !data.item) { setIdleState(); return; }
 
         const title = data.item.name;
         const artists = data.item.artists.map(a => a.name).join(", ");
@@ -489,31 +447,54 @@
       visualizer.classList.add("paused");
     }
 
-    // Initialization
     (async function init() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const code = urlParams.get("code");
+      const code = params.get("code");
+      if (code) await exchangeCodeForToken(code);
 
-      if (code) {
-        await exchangeCodeForToken(code);
-      }
-
-      const savedClientId = localStorage.getItem("sp_client_id") || DEFAULT_CLIENT_ID;
       const accessToken = localStorage.getItem("sp_access_token");
 
       if (!accessToken) {
         document.getElementById("authPanel").classList.add("active");
         document.getElementById("playerWidget").style.display = "none";
-        document.getElementById("redirectUriDisplay").textContent = REDIRECT_URI;
-        if (savedClientId) {
-          document.getElementById("clientIdInput").value = savedClientId;
-        }
 
         document.getElementById("connectBtn").addEventListener("click", () => {
           const cid = document.getElementById("clientIdInput").value.trim();
           if (cid) startAuth(cid);
         });
+
+        document.getElementById("importBtn").addEventListener("click", () => {
+          try {
+            const raw = atob(document.getElementById("sessionKeyInput").value.trim());
+            const parsed = JSON.parse(raw);
+            if (parsed.c && parsed.r && parsed.a) {
+              localStorage.setItem("sp_client_id", parsed.c);
+              localStorage.setItem("sp_refresh_token", parsed.r);
+              localStorage.setItem("sp_access_token", parsed.a);
+              localStorage.setItem("sp_expires_at", "0");
+              window.location.reload();
+            }
+          } catch (e) {
+            alert("Invalid Session Key. Copy it again from Chrome.");
+          }
+        });
       } else {
+        if (new URLSearchParams(window.location.search).get("copy") === "1") {
+          document.getElementById("copyBar").style.display = "flex";
+          document.getElementById("copyTokenBtn").addEventListener("click", () => {
+            const payload = btoa(JSON.stringify({
+              c: localStorage.getItem("sp_client_id"),
+              r: localStorage.getItem("sp_refresh_token"),
+              a: localStorage.getItem("sp_access_token")
+            }));
+            navigator.clipboard.writeText(payload);
+            document.getElementById("copyTokenBtn").textContent = "Copied!";
+          });
+          document.getElementById("logoutBtn").addEventListener("click", () => {
+            localStorage.clear();
+            window.location.href = REDIRECT_URI;
+          });
+        }
+
         fetchCurrentlyPlaying();
         setInterval(fetchCurrentlyPlaying, 4000);
       }
